@@ -57,6 +57,7 @@ const auth = (...requiredRoles: TUserRole[]) => {
 
     req.user = {
       ...decoded,
+      _id: user._id ? String(user._id) : undefined,
       userEmail: email,
       role,
     };

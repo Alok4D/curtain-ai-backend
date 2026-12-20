@@ -56,4 +56,5 @@ const visualizationSchema = new mongoose_1.Schema({
 }, {
     timestamps: true,
 });
+visualizationSchema.index({ userId: 1, createdAt: -1 });
 exports.Visualization = (0, mongoose_1.model)('Visualization', visualizationSchema);

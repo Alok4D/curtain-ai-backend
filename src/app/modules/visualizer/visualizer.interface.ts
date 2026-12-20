@@ -12,7 +12,8 @@ export interface TVisualizationInput {
   fabricOpacity?: string;
   pleatDensity?: string;
   userIp?: string;
-  userId?: Types.ObjectId;
+  userId?: Types.ObjectId | string;
+  userRole?: string;
 }
 
 export interface TVisualization {

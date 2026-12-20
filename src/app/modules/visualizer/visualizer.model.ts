@@ -59,4 +59,6 @@ const visualizationSchema = new Schema<TVisualization>(
   },
 );
 
+visualizationSchema.index({ userId: 1, createdAt: -1 });
+
 export const Visualization = model<TVisualization>('Visualization', visualizationSchema);

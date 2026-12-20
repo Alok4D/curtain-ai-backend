@@ -47,7 +47,7 @@ const auth = (...requiredRoles) => {
         if (requiredRoles && requiredRoles.length > 0 && !requiredRoles.includes(role)) {
             throw new AppError_1.default(http_status_1.default.FORBIDDEN, 'You do not have permission to perform this action!');
         }
-        req.user = Object.assign(Object.assign({}, decoded), { userEmail: email, role });
+        req.user = Object.assign(Object.assign({}, decoded), { _id: user._id ? String(user._id) : undefined, userEmail: email, role });
         next();
     }));
 };

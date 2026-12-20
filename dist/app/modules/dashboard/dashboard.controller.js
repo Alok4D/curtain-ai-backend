@@ -26,6 +26,58 @@ const getOverviewStats = (0, catchAsync_1.default)((req, res) => __awaiter(void 
         data: result,
     });
 }));
+const getAllUsers = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield dashboard_service_1.DashboardService.getAllUsersWithStats(req.query);
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'Users retrieved successfully!',
+        data: result,
+    });
+}));
+const getAllVisualizations = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield dashboard_service_1.DashboardService.getAllVisualizations(req.query);
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'User generated visualizations retrieved successfully!',
+        data: result,
+    });
+}));
+const updateUserStatus = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
+    const result = yield dashboard_service_1.DashboardService.updateUserStatus(req.params.id, req.body.status, (_a = req.user) === null || _a === void 0 ? void 0 : _a._id);
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: `User status updated to ${req.body.status}!`,
+        data: result,
+    });
+}));
+const deleteUser = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
+    const result = yield dashboard_service_1.DashboardService.deleteUser(req.params.id, (_a = req.user) === null || _a === void 0 ? void 0 : _a._id);
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'User deleted successfully!',
+        data: result,
+    });
+}));
+const deleteVisualization = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield dashboard_service_1.DashboardService.deleteVisualization(req.params.id);
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'Visualization deleted successfully!',
+        data: result,
+    });
+}));
 exports.DashboardController = {
     getOverviewStats,
+    getAllUsers,
+    getAllVisualizations,
+    updateUserStatus,
+    deleteUser,
+    deleteVisualization,
 };

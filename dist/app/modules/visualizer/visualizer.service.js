@@ -172,9 +172,33 @@ function mapPleatDensity(val) {
     // Default: Medium
     return 'Balanced 2.0x designer fullness creating classic graceful drapery ripples with natural depth and weight';
 }
+const FREE_GENERATION_LIMIT = 5;
+const getUserGenerationQuota = (userId, role) => __awaiter(void 0, void 0, void 0, function* () {
+    if (!userId) {
+        throw new AppError_1.default(http_status_1.default.UNAUTHORIZED, 'Please sign in to check your generation quota.');
+    }
+    const used = yield visualizer_model_1.Visualization.countDocuments({ userId });
+    const isUnlimited = role === 'admin';
+    const remaining = isUnlimited ? null : Math.max(0, FREE_GENERATION_LIMIT - used);
+    return {
+        used,
+        limit: isUnlimited ? null : FREE_GENERATION_LIMIT,
+        remaining,
+        isUnlimited,
+    };
+});
 const generateCurtainVisualization = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b, _c, _d, _e, _f, _g, _h;
-    const { roomImage, curtainImage, curtainId, curtainName = 'Selected Fabric', drapeLength = 'Floor-skimming', drapePosition = 'Framing sides', curtainRod = 'Matte Black', headerStyle = 'Wave Header', fabricOpacity = 'Auto', pleatDensity = 'Medium', userIp, userId, } = payload;
+    const { roomImage, curtainImage, curtainId, curtainName = 'Selected Fabric', drapeLength = 'Floor-skimming', drapePosition = 'Framing sides', curtainRod = 'Matte Black', headerStyle = 'Wave Header', fabricOpacity = 'Auto', pleatDensity = 'Medium', userIp, userId, userRole, } = payload;
+    if (!userId) {
+        throw new AppError_1.default(http_status_1.default.UNAUTHORIZED, 'Please sign in to generate AI curtain previews.');
+    }
+    if (userRole !== 'admin') {
+        const usedCount = yield visualizer_model_1.Visualization.countDocuments({ userId });
+        if (usedCount >= FREE_GENERATION_LIMIT) {
+            throw new AppError_1.default(http_status_1.default.FORBIDDEN, `You have used all ${FREE_GENERATION_LIMIT} free AI previews on your account. Contact our team on WhatsApp to unlock more previews or book a free home visit.`);
+        }
+    }
     const apiKey = (_a = config_1.default.openai_api_key) === null || _a === void 0 ? void 0 : _a.trim();
     const modelName = ((_b = config_1.default.image_model) === null || _b === void 0 ? void 0 : _b.trim()) || 'gpt-image-2.5-sunburst';
     if (!apiKey) {
@@ -265,7 +289,9 @@ Output ONLY the modified room photograph with the newly fitted curtains.
     if (!b64Json && !directUrl) {
         throw new AppError_1.default(http_status_1.default.INTERNAL_SERVER_ERROR, 'OpenAI returned no fitted image result. Please check image inputs.');
     }
-    const rawResult = b64Json ? `data:image/jpeg;base64,${b64Json}` : directUrl;
+    const rawResult = b64Json
+        ? `data:image/jpeg;base64,${b64Json}`
+        : directUrl;
     // 3. Upload result to Cloudinary for permanent hosting
     let finalImageUrl = rawResult;
     let roomHostedUrl = roomImage;
@@ -298,6 +324,7 @@ Output ONLY the modified room photograph with the newly fitted curtains.
         userIp,
         userId,
     });
+    const quota = yield getUserGenerationQuota(String(userId), userRole);
     return {
         id: record._id,
         imageUrl: finalImageUrl,
@@ -310,6 +337,7 @@ Output ONLY the modified room photograph with the newly fitted curtains.
         fabricOpacity,
         pleatDensity,
         createdAt: record.createdAt,
+        quota,
     };
 });
 const getRecentVisualizationsFromDB = (...args_1) => __awaiter(void 0, [...args_1], void 0, function* (limit = 8) {
@@ -321,5 +349,6 @@ const getRecentVisualizationsFromDB = (...args_1) => __awaiter(void 0, [...args_
 });
 exports.VisualizerService = {
     generateCurtainVisualization,
+    getUserGenerationQuota,
     getRecentVisualizationsFromDB,
 };

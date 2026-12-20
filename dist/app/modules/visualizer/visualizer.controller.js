@@ -18,14 +18,27 @@ const catchAsync_1 = __importDefault(require("../../utlis/catchAsync"));
 const sendResponse_1 = __importDefault(require("../../utlis/sendResponse"));
 const visualizer_service_1 = require("./visualizer.service");
 const generateImage = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
     const userIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || '';
-    const userId = req.user ? req.user._id : undefined;
+    const userId = (_a = req.user) === null || _a === void 0 ? void 0 : _a._id;
+    const userRole = (_b = req.user) === null || _b === void 0 ? void 0 : _b.role;
     const result = yield visualizer_service_1.VisualizerService.generateCurtainVisualization(Object.assign(Object.assign({}, req.body), { userIp,
-        userId }));
+        userId,
+        userRole }));
     (0, sendResponse_1.default)(res, {
         statusCode: http_status_1.default.OK,
         success: true,
         message: 'Curtain preview generated successfully!',
+        data: result,
+    });
+}));
+const getMyQuota = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
+    const result = yield visualizer_service_1.VisualizerService.getUserGenerationQuota((_a = req.user) === null || _a === void 0 ? void 0 : _a._id, (_b = req.user) === null || _b === void 0 ? void 0 : _b.role);
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'Generation quota retrieved successfully!',
         data: result,
     });
 }));
@@ -41,5 +54,6 @@ const getRecentVisualizations = (0, catchAsync_1.default)((req, res) => __awaite
 }));
 exports.VisualizerController = {
     generateImage,
+    getMyQuota,
     getRecentVisualizations,
 };

@@ -168,6 +168,25 @@ function mapPleatDensity(val?: string): string {
   return 'Balanced 2.0x designer fullness creating classic graceful drapery ripples with natural depth and weight';
 }
 
+const FREE_GENERATION_LIMIT = 5;
+
+const getUserGenerationQuota = async (userId?: string, role?: string) => {
+  if (!userId) {
+    throw new AppError(httpStatus.UNAUTHORIZED, 'Please sign in to check your generation quota.');
+  }
+
+  const used = await Visualization.countDocuments({ userId });
+  const isUnlimited = role === 'admin';
+  const remaining = isUnlimited ? null : Math.max(0, FREE_GENERATION_LIMIT - used);
+
+  return {
+    used,
+    limit: isUnlimited ? null : FREE_GENERATION_LIMIT,
+    remaining,
+    isUnlimited,
+  };
+};
+
 const generateCurtainVisualization = async (payload: TVisualizationInput) => {
   const {
     roomImage,
@@ -182,7 +201,25 @@ const generateCurtainVisualization = async (payload: TVisualizationInput) => {
     pleatDensity = 'Medium',
     userIp,
     userId,
+    userRole,
   } = payload;
+
+  if (!userId) {
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      'Please sign in to generate AI curtain previews.',
+    );
+  }
+
+  if (userRole !== 'admin') {
+    const usedCount = await Visualization.countDocuments({ userId });
+    if (usedCount >= FREE_GENERATION_LIMIT) {
+      throw new AppError(
+        httpStatus.FORBIDDEN,
+        `You have used all ${FREE_GENERATION_LIMIT} free AI previews on your account. Contact our team on WhatsApp to unlock more previews or book a free home visit.`,
+      );
+    }
+  }
 
   const apiKey = config.openai_api_key?.trim();
   const modelName = config.image_model?.trim() || 'gpt-image-2.5-sunburst';
@@ -262,7 +299,9 @@ Output ONLY the modified room photograph with the newly fitted curtains.
   });
 
   if (!openAiResponse.ok) {
-    const errData = (await openAiResponse.json().catch(() => ({}))) as any;
+    const errData = (await openAiResponse.json().catch(() => ({}))) as {
+      error?: { message?: string; param?: string };
+    };
     console.error('OpenAI visualizer generation error:', JSON.stringify(errData, null, 2));
 
     let errMsg =
@@ -281,7 +320,9 @@ Output ONLY the modified room photograph with the newly fitted curtains.
     throw new AppError(openAiResponse.status || httpStatus.INTERNAL_SERVER_ERROR, errMsg);
   }
 
-  const data = (await openAiResponse.json()) as any;
+  const data = (await openAiResponse.json()) as {
+    data?: Array<{ b64_json?: string; url?: string }>;
+  };
   const b64Json = data?.data?.[0]?.b64_json;
   const directUrl = data?.data?.[0]?.url;
 
@@ -292,7 +333,9 @@ Output ONLY the modified room photograph with the newly fitted curtains.
     );
   }
 
-  const rawResult = b64Json ? `data:image/jpeg;base64,${b64Json}` : directUrl;
+  const rawResult: string = b64Json
+    ? `data:image/jpeg;base64,${b64Json}`
+    : (directUrl as string);
 
   // 3. Upload result to Cloudinary for permanent hosting
   let finalImageUrl = rawResult;
@@ -329,6 +372,8 @@ Output ONLY the modified room photograph with the newly fitted curtains.
     userId,
   });
 
+  const quota = await getUserGenerationQuota(String(userId), userRole);
+
   return {
     id: record._id,
     imageUrl: finalImageUrl,
@@ -341,6 +386,7 @@ Output ONLY the modified room photograph with the newly fitted curtains.
     fabricOpacity,
     pleatDensity,
     createdAt: record.createdAt,
+    quota,
   };
 };
 
@@ -354,5 +400,6 @@ const getRecentVisualizationsFromDB = async (limit: number = 8) => {
 
 export const VisualizerService = {
   generateCurtainVisualization,
+  getUserGenerationQuota,
   getRecentVisualizationsFromDB,
 };
