@@ -2,9 +2,12 @@ import { Model } from 'mongoose';
 import { USER_ROLE } from './user.constant';
 
 export interface TUser {
+  _id?: string;
   name: string;
   email: string;
-  password: string;
+  password?: string;
+  authProvider?: 'local' | 'google';
+  firebaseUid?: string;
   role: 'admin' | 'user';
   phone?: string;
   avatarUrl?: string;

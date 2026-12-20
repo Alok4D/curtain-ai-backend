@@ -5,12 +5,17 @@ import { User } from './user.model';
 import { uploadToCloudinary } from '../../utlis/cloudinary';
 
 const createUserIntoDB = async (payload: Partial<TUser>) => {
-  const isExisting = await User.isUserExistsByEmail(payload.email as string);
+  const normalizedEmail = (payload.email || '').trim().toLowerCase();
+  const isExisting = await User.isUserExistsByEmail(normalizedEmail);
   if (isExisting) {
     throw new AppError(httpStatus.CONFLICT, 'User with this email already exists!');
   }
 
-  const result = await User.create(payload);
+  const result = await User.create({
+    ...payload,
+    email: normalizedEmail,
+    authProvider: 'local',
+  });
   return result;
 };
 

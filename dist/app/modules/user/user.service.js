@@ -18,11 +18,12 @@ const http_status_1 = __importDefault(require("http-status"));
 const user_model_1 = require("./user.model");
 const cloudinary_1 = require("../../utlis/cloudinary");
 const createUserIntoDB = (payload) => __awaiter(void 0, void 0, void 0, function* () {
-    const isExisting = yield user_model_1.User.isUserExistsByEmail(payload.email);
+    const normalizedEmail = (payload.email || '').trim().toLowerCase();
+    const isExisting = yield user_model_1.User.isUserExistsByEmail(normalizedEmail);
     if (isExisting) {
         throw new AppError_1.default(http_status_1.default.CONFLICT, 'User with this email already exists!');
     }
-    const result = yield user_model_1.User.create(payload);
+    const result = yield user_model_1.User.create(Object.assign(Object.assign({}, payload), { email: normalizedEmail, authProvider: 'local' }));
     return result;
 });
 const getMeFromDB = (email) => __awaiter(void 0, void 0, void 0, function* () {

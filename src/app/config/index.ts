@@ -22,6 +22,7 @@ export default {
   email_port: Number(process.env.EMAIL_PORT) || 465,
   email_user: process.env.EMAIL_USER,
   email_pass: process.env.EMAIL_PASS,
-  email_from: process.env.EMAIL_FROM || 'MetaGen AI <alokroy602701@gmail.com>',
+  email_from: process.env.EMAIL_FROM || 'Curtain AI <alokroy602701@gmail.com>',
   reset_pass_ui_link: `${process.env.CLIENT_URL || 'http://localhost:3000'}/reset-password`,
+  firebase_project_id: process.env.FIREBASE_PROJECT_ID || 'ai-metadata-generator-ce367',
 };

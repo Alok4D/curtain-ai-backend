@@ -37,6 +37,38 @@ const loginUser = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void
         },
     });
 }));
+const googleLogin = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield auth_service_1.AuthServices.googleLogin(req.body);
+    const { refreshToken, accessToken, user } = result;
+    res.cookie('refreshToken', refreshToken, {
+        secure: config_1.default.NODE_ENV === 'production',
+        httpOnly: true,
+        sameSite: config_1.default.NODE_ENV === 'production' ? 'none' : 'lax',
+    });
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'Signed in with Google successfully!',
+        data: {
+            accessToken,
+            refreshToken,
+            user,
+        },
+    });
+}));
+const logoutUser = (0, catchAsync_1.default)((_req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    res.clearCookie('refreshToken', {
+        secure: config_1.default.NODE_ENV === 'production',
+        httpOnly: true,
+        sameSite: config_1.default.NODE_ENV === 'production' ? 'none' : 'lax',
+    });
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'Logged out successfully!',
+        data: null,
+    });
+}));
 const changePassword = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const result = yield auth_service_1.AuthServices.changePassword(req.user, req.body);
     (0, sendResponse_1.default)(res, {
@@ -67,7 +99,7 @@ const forgotPassword = (0, catchAsync_1.default)((req, res) => __awaiter(void 0,
     });
 }));
 const resetPassword = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    let token = req.body.token ||
+    const token = req.body.token ||
         (req.headers.authorization ? req.headers.authorization.replace('Bearer ', '') : undefined) ||
         req.query.token;
     const password = req.body.password;
@@ -84,6 +116,8 @@ const resetPassword = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, 
 }));
 exports.AuthControllers = {
     loginUser,
+    googleLogin,
+    logoutUser,
     changePassword,
     refreshToken,
     forgotPassword,

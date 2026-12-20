@@ -14,6 +14,14 @@ router.post(
 );
 
 router.post(
+  '/google',
+  validateRequest(AuthValidation.googleLoginValidationSchema),
+  AuthControllers.googleLogin,
+);
+
+router.post('/logout', AuthControllers.logoutUser);
+
+router.post(
   '/change-password',
   auth(USER_ROLE.admin, USER_ROLE.user),
   validateRequest(AuthValidation.changePasswordValidationSchema),

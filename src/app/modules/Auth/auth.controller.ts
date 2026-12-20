@@ -26,6 +26,43 @@ const loginUser = catchAsync(async (req, res) => {
   });
 });
 
+const googleLogin = catchAsync(async (req, res) => {
+  const result = await AuthServices.googleLogin(req.body);
+  const { refreshToken, accessToken, user } = result;
+
+  res.cookie('refreshToken', refreshToken, {
+    secure: config.NODE_ENV === 'production',
+    httpOnly: true,
+    sameSite: config.NODE_ENV === 'production' ? 'none' : 'lax',
+  });
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'Signed in with Google successfully!',
+    data: {
+      accessToken,
+      refreshToken,
+      user,
+    },
+  });
+});
+
+const logoutUser = catchAsync(async (_req, res) => {
+  res.clearCookie('refreshToken', {
+    secure: config.NODE_ENV === 'production',
+    httpOnly: true,
+    sameSite: config.NODE_ENV === 'production' ? 'none' : 'lax',
+  });
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'Logged out successfully!',
+    data: null,
+  });
+});
+
 const changePassword = catchAsync(async (req, res) => {
   const result = await AuthServices.changePassword(req.user, req.body);
   sendResponse(res, {
@@ -61,7 +98,7 @@ const forgotPassword = catchAsync(async (req, res) => {
 });
 
 const resetPassword = catchAsync(async (req, res) => {
-  let token =
+  const token =
     req.body.token ||
     (req.headers.authorization ? req.headers.authorization.replace('Bearer ', '') : undefined) ||
     (req.query.token as string);
@@ -83,6 +120,8 @@ const resetPassword = catchAsync(async (req, res) => {
 
 export const AuthControllers = {
   loginUser,
+  googleLogin,
+  logoutUser,
   changePassword,
   refreshToken,
   forgotPassword,

@@ -9,6 +9,11 @@ const loginValidationSchema = zod_1.z.object({
         password: zod_1.z.string({ message: 'Password is required' }),
     }),
 });
+const googleLoginValidationSchema = zod_1.z.object({
+    body: zod_1.z.object({
+        idToken: zod_1.z.string({ message: 'Firebase ID token is required' }).min(1),
+    }),
+});
 const changePasswordValidationSchema = zod_1.z.object({
     body: zod_1.z.object({
         oldPassword: zod_1.z.string({
@@ -39,6 +44,7 @@ const resetPasswordValidationSchema = zod_1.z.object({
 });
 exports.AuthValidation = {
     loginValidationSchema,
+    googleLoginValidationSchema,
     changePasswordValidationSchema,
     refreshTokenValidationSchema,
     forgotPasswordValidationSchema,

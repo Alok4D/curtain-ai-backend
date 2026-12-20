@@ -32,8 +32,15 @@ const userSchema = new mongoose_1.Schema({
     },
     password: {
         type: String,
-        required: true,
         select: false,
+    },
+    authProvider: {
+        type: String,
+        enum: ['local', 'google'],
+        default: 'local',
+    },
+    firebaseUid: {
+        type: String,
     },
     role: {
         type: String,
@@ -74,7 +81,7 @@ const userSchema = new mongoose_1.Schema({
 userSchema.pre('save', function (next) {
     return __awaiter(this, void 0, void 0, function* () {
         const user = this;
-        if (user.isModified('password')) {
+        if (user.isModified('password') && user.password) {
             user.password = yield bcrypt_1.default.hash(user.password, Number(config_1.default.bcrypt_salt_rounds));
         }
         next();
