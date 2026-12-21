@@ -174,26 +174,103 @@ const forgotPassword = (email) => __awaiter(void 0, void 0, void 0, function* ()
         resetOtpExpires: otpExpires,
         resetOtpAttempts: 0,
     });
-    const digitBoxes = otp
+    const safeName = (user.name || 'there')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const digitCells = otp
         .split('')
-        .map((digit) => `<span style="display:inline-block;width:44px;height:52px;line-height:52px;margin:0 4px;border-radius:10px;border:1.5px solid #6C8CFF;background:#F7F9FF;color:#1F2937;font-size:24px;font-weight:700;text-align:center;">${digit}</span>`)
+        .map((digit) => `
+        <td align="center" style="padding:0 4px;">
+          <div style="width:44px;height:52px;line-height:52px;border-radius:10px;border:1.5px solid #6C8CFF;background-color:#FFFFFF;color:#1F2937;font-size:24px;font-weight:700;font-family:'Segoe UI',Arial,sans-serif;text-align:center;">
+            ${digit}
+          </div>
+        </td>`)
         .join('');
+    const currentYear = new Date().getFullYear();
     const htmlContent = `
-    <div style="font-family: 'Nunito', 'Helvetica Neue', Arial, sans-serif; max-width: 580px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(108,140,255,0.10);">
-      <div style="background: linear-gradient(108.36deg, #6C8CFF 12%, #CE6FFF 92%); padding: 28px; text-align: center;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: bold; letter-spacing: -0.5px;">Curtain AI Studio</h1>
-        <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Password Reset Verification Code</p>
-      </div>
-      <div style="padding: 32px 28px; color: #2D2D2D; line-height: 1.6;">
-        <p style="font-size: 16px; font-weight: 600; margin-top: 0;">Hello ${user.name || 'there'},</p>
-        <p style="font-size: 14px; color: #4a5568;">We received a request to reset the password for your account associated with <strong>${user.email}</strong>.</p>
-        <p style="font-size: 14px; color: #4a5568;">Enter the 6-digit verification code below to continue. This code expires in <strong>5 minutes</strong>:</p>
-        <div style="text-align: center; margin: 28px 0;">
-          ${digitBoxes}
-        </div>
-        <p style="font-size: 12px; color: #718096; margin-top: 24px;">If you did not request a password reset, you can safely ignore this email. Your current password remains unchanged.</p>
-      </div>
-    </div>
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Curtain AI - Password Reset Code</title>
+      </head>
+      <body style="margin:0;padding:0;background-color:#F4F5FB;font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4F5FB;padding:32px 16px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E5E7EB;">
+                <!-- Branded Header -->
+                <tr>
+                  <td align="center" style="background:linear-gradient(108.36deg,#6C8CFF 12%,#CE6FFF 92%);padding:30px 24px;">
+                    <h1 style="margin:0;color:#FFFFFF;font-size:26px;font-weight:700;letter-spacing:-0.4px;line-height:1.2;">
+                      Curtain AI
+                    </h1>
+                    <p style="margin:8px 0 0 0;color:rgba(255,255,255,0.92);font-size:12px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;">
+                      Password Reset Verification
+                    </p>
+                  </td>
+                </tr>
+
+                <!-- Main Body -->
+                <tr>
+                  <td style="padding:32px 28px 26px 28px;color:#1F2937;">
+                    <p style="margin:0 0 12px 0;font-size:17px;font-weight:700;color:#1F2937;">
+                      Hello ${safeName},
+                    </p>
+                    <p style="margin:0 0 22px 0;font-size:14px;line-height:1.65;color:#4B5563;">
+                      We received a request to reset the password for your Curtain AI account
+                      (<span style="color:#1F2937;font-weight:600;">${user.email}</span>).
+                      Enter the 6-digit verification code below to continue:
+                    </p>
+
+                    <!-- Highlighted OTP Box Card -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F7F8FF;border:1px solid #E2E6FF;border-radius:14px;">
+                      <tr>
+                        <td align="center" style="padding:22px 16px;">
+                          <p style="margin:0 0 14px 0;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6C8CFF;">
+                            Your 6-Digit Verification Code
+                          </p>
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto;">
+                            <tr>
+                              ${digitCells}
+                            </tr>
+                          </table>
+                          <p style="margin:14px 0 0 0;font-size:12px;color:#6B7280;">
+                            Valid for <strong style="color:#1F2937;">5 minutes</strong> &bull; Single-use code
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Security Notice -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:24px;border-top:1px solid #ECEEF5;">
+                      <tr>
+                        <td style="padding-top:18px;">
+                          <p style="margin:0;font-size:12px;line-height:1.6;color:#6B7280;">
+                            If you did not request a password reset, you can safely ignore this email. Your password will remain unchanged.
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+
+                <!-- Footer -->
+                <tr>
+                  <td align="center" style="background-color:#FAFAFC;padding:16px 24px;border-top:1px solid #ECEEF5;">
+                    <p style="margin:0;font-size:12px;color:#9CA3AF;">
+                      &copy; ${currentYear} Curtain AI &bull; Dhaka, Bangladesh
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
   `;
     let emailSent = true;
     try {
