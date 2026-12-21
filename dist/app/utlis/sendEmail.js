@@ -15,7 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendEmail = void 0;
 const nodemailer_1 = __importDefault(require("nodemailer"));
 const config_1 = __importDefault(require("../config"));
-const sendEmail = (to_1, html_1, ...args_1) => __awaiter(void 0, [to_1, html_1, ...args_1], void 0, function* (to, html, subject = 'Password Reset Request') {
+const sendEmail = (to_1, html_1, ...args_1) => __awaiter(void 0, [to_1, html_1, ...args_1], void 0, function* (to, html, subject = 'Password Reset Request', text = 'Please follow the instructions in this email to reset your password.') {
     var _a, _b;
     // If host is smtp.gmail.com, use service: 'gmail' for best compatibility with Google App Passwords
     const isGmail = (_a = config_1.default.email_host) === null || _a === void 0 ? void 0 : _a.includes('gmail');
@@ -41,7 +41,7 @@ const sendEmail = (to_1, html_1, ...args_1) => __awaiter(void 0, [to_1, html_1, 
         from: config_1.default.email_from,
         to,
         subject,
-        text: 'Please reset your password using the link provided in the email.',
+        text,
         html,
     });
     return info;

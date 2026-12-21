@@ -41,6 +41,12 @@ router.post(
 );
 
 router.post(
+  '/verify-otp',
+  validateRequest(AuthValidation.verifyOtpValidationSchema),
+  AuthControllers.verifyOtp,
+);
+
+router.post(
   '/reset-password',
   validateRequest(AuthValidation.resetPasswordValidationSchema),
   AuthControllers.resetPassword,

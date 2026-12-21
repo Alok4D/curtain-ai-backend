@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import crypto from 'crypto';
 import httpStatus from 'http-status';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import config from '../../config';
@@ -227,7 +228,7 @@ const forgotPassword = async (email: string) => {
   const user = await User.isUserExistsByEmail(normalizedEmail);
 
   if (!user) {
-    throw new AppError(httpStatus.NOT_FOUND, 'User with this email was not found!');
+    throw new AppError(httpStatus.NOT_FOUND, 'Wrong email address');
   }
 
   if (user.isDeleted) {
@@ -238,57 +239,135 @@ const forgotPassword = async (email: string) => {
     throw new AppError(httpStatus.FORBIDDEN, 'This account is blocked!');
   }
 
-  // Generate 15-minute reset token
-  const jwtPayload = {
-    userEmail: user.email,
-    role: user.role,
-  };
+  // Generate 6-digit numeric OTP and store SHA-256 hash
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  const hashedOtp = crypto.createHash('sha256').update(otp).digest('hex');
+  const otpExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes validity
 
-  const resetToken = jwt.sign(jwtPayload, config.jwt_access_secret as string, {
-    expiresIn: '15m',
-  });
+  await User.findOneAndUpdate(
+    { email: normalizedEmail, isDeleted: false },
+    {
+      resetOtp: hashedOtp,
+      resetOtpExpires: otpExpires,
+      resetOtpAttempts: 0,
+    },
+  );
 
-  const resetLink = `${config.reset_pass_ui_link}?token=${resetToken}`;
+  const digitBoxes = otp
+    .split('')
+    .map(
+      (digit) =>
+        `<span style="display:inline-block;width:44px;height:52px;line-height:52px;margin:0 4px;border-radius:10px;border:1.5px solid #6C8CFF;background:#F7F9FF;color:#1F2937;font-size:24px;font-weight:700;text-align:center;">${digit}</span>`,
+    )
+    .join('');
 
   const htmlContent = `
     <div style="font-family: 'Nunito', 'Helvetica Neue', Arial, sans-serif; max-width: 580px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(108,140,255,0.10);">
       <div style="background: linear-gradient(108.36deg, #6C8CFF 12%, #CE6FFF 92%); padding: 28px; text-align: center;">
         <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: bold; letter-spacing: -0.5px;">Curtain AI Studio</h1>
-        <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Password Reset Request</p>
+        <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 1px;">Password Reset Verification Code</p>
       </div>
       <div style="padding: 32px 28px; color: #2D2D2D; line-height: 1.6;">
         <p style="font-size: 16px; font-weight: 600; margin-top: 0;">Hello ${user.name || 'there'},</p>
         <p style="font-size: 14px; color: #4a5568;">We received a request to reset the password for your account associated with <strong>${user.email}</strong>.</p>
-        <p style="font-size: 14px; color: #4a5568;">Click the button below to choose a new password. This link is valid for <strong>15 minutes</strong>:</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${resetLink}" style="background: linear-gradient(108.36deg, #6C8CFF 12%, #CE6FFF 92%); color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px; display: inline-block; box-shadow: 0 6px 18px rgba(108,140,255,0.28);">Reset My Password</a>
+        <p style="font-size: 14px; color: #4a5568;">Enter the 6-digit verification code below to continue. This code expires in <strong>5 minutes</strong>:</p>
+        <div style="text-align: center; margin: 28px 0;">
+          ${digitBoxes}
         </div>
         <p style="font-size: 12px; color: #718096; margin-top: 24px;">If you did not request a password reset, you can safely ignore this email. Your current password remains unchanged.</p>
-        <div style="border-top: 1px solid #edf2f7; margin-top: 24px; padding-top: 16px; font-size: 11px; color: #a0aec0; word-break: break-all;">
-          If the button above does not work, copy and paste this link into your browser:<br/>
-          <a href="${resetLink}" style="color: #6C8CFF;">${resetLink}</a>
-        </div>
       </div>
     </div>
   `;
 
   let emailSent = true;
   try {
-    await sendEmail(user.email, htmlContent, 'Curtain AI - Reset Your Password');
+    await sendEmail(
+      user.email,
+      htmlContent,
+      'Curtain AI - Your 6-Digit Password Reset Code',
+      `Your Curtain AI 6-digit password reset verification code is: ${otp}. It expires in 5 minutes.`,
+    );
   } catch (emailErr) {
     emailSent = false;
     console.error('Email sending failed (check Gmail App Password credentials):', emailErr);
     if (config.NODE_ENV === 'production') {
       throw new AppError(
         httpStatus.INTERNAL_SERVER_ERROR,
-        'Unable to send password reset email right now. Please try again later.',
+        'Unable to send verification email right now. Please try again later.',
       );
     }
   }
 
   return config.NODE_ENV === 'production'
     ? { emailSent }
-    : { resetToken, resetLink, emailSent };
+    : { emailSent, ...(!emailSent ? { devOtp: otp } : {}) };
+};
+
+const verifyOtp = async (payload: { email: string; otp: string }) => {
+  const normalizedEmail = payload.email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail, isDeleted: false }).select(
+    '+resetOtp +resetOtpExpires +resetOtpAttempts',
+  );
+
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, 'User with this email was not found!');
+  }
+
+  if (user.status === 'blocked') {
+    throw new AppError(httpStatus.FORBIDDEN, 'This account is blocked!');
+  }
+
+  if (!user.resetOtp || !user.resetOtpExpires) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'No active verification code found. Please request a new OTP.',
+    );
+  }
+
+  if (user.resetOtpExpires.getTime() < Date.now()) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      'Verification code has expired. Please request a new OTP.',
+    );
+  }
+
+  if ((user.resetOtpAttempts || 0) >= 5) {
+    await User.findOneAndUpdate(
+      { email: normalizedEmail, isDeleted: false },
+      { resetOtp: '', resetOtpExpires: null, resetOtpAttempts: 0 },
+    );
+    throw new AppError(
+      httpStatus.TOO_MANY_REQUESTS,
+      'Too many failed attempts. Please request a new OTP.',
+    );
+  }
+
+  const hashedProvidedOtp = crypto
+    .createHash('sha256')
+    .update(payload.otp.trim())
+    .digest('hex');
+
+  if (hashedProvidedOtp !== user.resetOtp) {
+    await User.findOneAndUpdate(
+      { email: normalizedEmail, isDeleted: false },
+      { $inc: { resetOtpAttempts: 1 } },
+    );
+    throw new AppError(httpStatus.BAD_REQUEST, 'Wrong verification code');
+  }
+
+  // Clear OTP once verified and issue short-lived reset token
+  await User.findOneAndUpdate(
+    { email: normalizedEmail, isDeleted: false },
+    { resetOtp: '', resetOtpExpires: null, resetOtpAttempts: 0 },
+  );
+
+  const resetToken = jwt.sign(
+    { userEmail: user.email, role: user.role, purpose: 'password-reset' },
+    config.jwt_access_secret as string,
+    { expiresIn: '10m' },
+  );
+
+  return { resetToken };
 };
 
 const resetPassword = async (payload: { token: string; password: string }) => {
@@ -345,5 +424,6 @@ export const AuthServices = {
   changePassword,
   refreshToken,
   forgotPassword,
+  verifyOtp,
   resetPassword,
 };

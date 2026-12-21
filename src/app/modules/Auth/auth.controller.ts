@@ -92,7 +92,19 @@ const forgotPassword = catchAsync(async (req, res) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
-    message: 'Reset link sent to your email successfully!',
+    message: '6-digit verification code sent to your email!',
+    data: result,
+  });
+});
+
+const verifyOtp = catchAsync(async (req, res) => {
+  const { email, otp } = req.body;
+  const result = await AuthServices.verifyOtp({ email, otp });
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'Verification code verified successfully!',
     data: result,
   });
 });
@@ -125,5 +137,6 @@ export const AuthControllers = {
   changePassword,
   refreshToken,
   forgotPassword,
+  verifyOtp,
   resetPassword,
 };

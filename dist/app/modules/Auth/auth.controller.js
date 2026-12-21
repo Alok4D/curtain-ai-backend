@@ -94,7 +94,17 @@ const forgotPassword = (0, catchAsync_1.default)((req, res) => __awaiter(void 0,
     (0, sendResponse_1.default)(res, {
         statusCode: http_status_1.default.OK,
         success: true,
-        message: 'Reset link sent to your email successfully!',
+        message: '6-digit verification code sent to your email!',
+        data: result,
+    });
+}));
+const verifyOtp = (0, catchAsync_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const { email, otp } = req.body;
+    const result = yield auth_service_1.AuthServices.verifyOtp({ email, otp });
+    (0, sendResponse_1.default)(res, {
+        statusCode: http_status_1.default.OK,
+        success: true,
+        message: 'Verification code verified successfully!',
         data: result,
     });
 }));
@@ -121,5 +131,6 @@ exports.AuthControllers = {
     changePassword,
     refreshToken,
     forgotPassword,
+    verifyOtp,
     resetPassword,
 };

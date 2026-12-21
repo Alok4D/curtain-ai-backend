@@ -1,7 +1,12 @@
 import nodemailer from 'nodemailer';
 import config from '../config';
 
-export const sendEmail = async (to: string, html: string, subject: string = 'Password Reset Request') => {
+export const sendEmail = async (
+  to: string,
+  html: string,
+  subject: string = 'Password Reset Request',
+  text: string = 'Please follow the instructions in this email to reset your password.',
+) => {
   // If host is smtp.gmail.com, use service: 'gmail' for best compatibility with Google App Passwords
   const isGmail = config.email_host?.includes('gmail');
 
@@ -29,7 +34,7 @@ export const sendEmail = async (to: string, html: string, subject: string = 'Pas
     from: config.email_from,
     to,
     subject,
-    text: 'Please reset your password using the link provided in the email.',
+    text,
     html,
   });
 

@@ -37,6 +37,15 @@ const forgotPasswordValidationSchema = z.object({
   }),
 });
 
+const verifyOtpValidationSchema = z.object({
+  body: z.object({
+    email: z.string({ message: 'Valid email is required' }).email(),
+    otp: z
+      .string({ message: 'Verification code is required' })
+      .regex(/^\d{6}$/, 'Verification code must be 6 digits'),
+  }),
+});
+
 const resetPasswordValidationSchema = z.object({
   body: z.object({
     password: z
@@ -52,5 +61,6 @@ export const AuthValidation = {
   changePasswordValidationSchema,
   refreshTokenValidationSchema,
   forgotPasswordValidationSchema,
+  verifyOtpValidationSchema,
   resetPasswordValidationSchema,
 };

@@ -16,6 +16,9 @@ export interface TUser {
   status: 'active' | 'blocked';
   isDeleted: boolean;
   passwordChangedAt?: Date;
+  resetOtp?: string;
+  resetOtpExpires?: Date;
+  resetOtpAttempts?: number;
 }
 
 export interface UserModel extends Model<TUser> {
