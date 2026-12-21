@@ -66,4 +66,45 @@ const auth = (...requiredRoles: TUserRole[]) => {
   });
 };
 
+export const optionalAuth = async (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) => {
+  try {
+    let token = req.headers.authorization;
+    if (!token) {
+      return next();
+    }
+    if (token.startsWith('Bearer ')) {
+      token = token.split(' ')[1];
+    }
+    if (!token) {
+      return next();
+    }
+
+    const decoded = jwt.verify(
+      token,
+      config.jwt_access_secret as string,
+    ) as JwtPayload;
+    const email = decoded.userEmail || decoded.email;
+    if (!email) {
+      return next();
+    }
+
+    const user = await User.isUserExistsByEmail(email);
+    if (user && !user.isDeleted && user.status !== 'blocked') {
+      req.user = {
+        ...decoded,
+        _id: user._id ? String(user._id) : undefined,
+        userEmail: email,
+        role: user.role,
+      };
+    }
+  } catch {
+    // Allow guest generation when token is missing or expired
+  }
+  return next();
+};
+
 export default auth;

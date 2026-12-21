@@ -12,6 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.optionalAuth = void 0;
 const http_status_1 = __importDefault(require("http-status"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const config_1 = __importDefault(require("../config"));
@@ -51,4 +52,32 @@ const auth = (...requiredRoles) => {
         next();
     }));
 };
+const optionalAuth = (req, _res, next) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        let token = req.headers.authorization;
+        if (!token) {
+            return next();
+        }
+        if (token.startsWith('Bearer ')) {
+            token = token.split(' ')[1];
+        }
+        if (!token) {
+            return next();
+        }
+        const decoded = jsonwebtoken_1.default.verify(token, config_1.default.jwt_access_secret);
+        const email = decoded.userEmail || decoded.email;
+        if (!email) {
+            return next();
+        }
+        const user = yield user_model_1.User.isUserExistsByEmail(email);
+        if (user && !user.isDeleted && user.status !== 'blocked') {
+            req.user = Object.assign(Object.assign({}, decoded), { _id: user._id ? String(user._id) : undefined, userEmail: email, role: user.role });
+        }
+    }
+    catch (_a) {
+        // Allow guest generation when token is missing or expired
+    }
+    return next();
+});
+exports.optionalAuth = optionalAuth;
 exports.default = auth;

@@ -1,5 +1,5 @@
 import express from 'express';
-import auth from '../../middlwares/auth';
+import auth, { optionalAuth } from '../../middlwares/auth';
 import validateRequest from '../../middlwares/validateRequest';
 import { USER_ROLE } from '../user/user.constant';
 import { VisualizerController } from './visualizer.controller';
@@ -9,7 +9,7 @@ const router = express.Router();
 
 router.post(
   '/generate',
-  auth(USER_ROLE.admin, USER_ROLE.user),
+  optionalAuth,
   validateRequest(VisualizerValidation.generateVisualizationValidationSchema),
   VisualizerController.generateImage,
 );

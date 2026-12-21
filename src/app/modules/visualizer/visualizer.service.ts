@@ -204,23 +204,6 @@ const generateCurtainVisualization = async (payload: TVisualizationInput) => {
     userRole,
   } = payload;
 
-  if (!userId) {
-    throw new AppError(
-      httpStatus.UNAUTHORIZED,
-      'Please sign in to generate AI curtain previews.',
-    );
-  }
-
-  if (userRole !== 'admin') {
-    const usedCount = await Visualization.countDocuments({ userId });
-    if (usedCount >= FREE_GENERATION_LIMIT) {
-      throw new AppError(
-        httpStatus.FORBIDDEN,
-        `You have used all ${FREE_GENERATION_LIMIT} free AI previews on your account. Contact our team on WhatsApp to unlock more previews or book a free home visit.`,
-      );
-    }
-  }
-
   const apiKey = config.openai_api_key?.trim();
   const modelName = config.image_model?.trim() || 'gpt-image-2.5-sunburst';
 
@@ -372,7 +355,9 @@ Output ONLY the modified room photograph with the newly fitted curtains.
     userId,
   });
 
-  const quota = await getUserGenerationQuota(String(userId), userRole);
+  const quota = userId
+    ? await getUserGenerationQuota(String(userId), userRole)
+    : undefined;
 
   return {
     id: record._id,

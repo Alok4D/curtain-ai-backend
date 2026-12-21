@@ -190,15 +190,6 @@ const getUserGenerationQuota = (userId, role) => __awaiter(void 0, void 0, void 
 const generateCurtainVisualization = (payload) => __awaiter(void 0, void 0, void 0, function* () {
     var _a, _b, _c, _d, _e, _f, _g, _h;
     const { roomImage, curtainImage, curtainId, curtainName = 'Selected Fabric', drapeLength = 'Floor-skimming', drapePosition = 'Framing sides', curtainRod = 'Matte Black', headerStyle = 'Wave Header', fabricOpacity = 'Auto', pleatDensity = 'Medium', userIp, userId, userRole, } = payload;
-    if (!userId) {
-        throw new AppError_1.default(http_status_1.default.UNAUTHORIZED, 'Please sign in to generate AI curtain previews.');
-    }
-    if (userRole !== 'admin') {
-        const usedCount = yield visualizer_model_1.Visualization.countDocuments({ userId });
-        if (usedCount >= FREE_GENERATION_LIMIT) {
-            throw new AppError_1.default(http_status_1.default.FORBIDDEN, `You have used all ${FREE_GENERATION_LIMIT} free AI previews on your account. Contact our team on WhatsApp to unlock more previews or book a free home visit.`);
-        }
-    }
     const apiKey = (_a = config_1.default.openai_api_key) === null || _a === void 0 ? void 0 : _a.trim();
     const modelName = ((_b = config_1.default.image_model) === null || _b === void 0 ? void 0 : _b.trim()) || 'gpt-image-2.5-sunburst';
     if (!apiKey) {
@@ -324,7 +315,9 @@ Output ONLY the modified room photograph with the newly fitted curtains.
         userIp,
         userId,
     });
-    const quota = yield getUserGenerationQuota(String(userId), userRole);
+    const quota = userId
+        ? yield getUserGenerationQuota(String(userId), userRole)
+        : undefined;
     return {
         id: record._id,
         imageUrl: finalImageUrl,
